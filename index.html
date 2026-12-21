@@ -416,8 +416,18 @@
   function enterLumora(){ window.location.href = LUMORA_APP; }
 
   // já logado? entra direto (exceto quando chegou por link de redefinição de senha)
+  // backend fora do ar não pode prender o usuário na tela de login
+  const CLOUD_TIMEOUT = 6000, TIMED_OUT = Symbol('timeout');
+  const withTimeout = p => Promise.race([p, new Promise(r => setTimeout(() => r(TIMED_OUT), CLOUD_TIMEOUT))]);
+  function localFallback(){ try{ localStorage.setItem('lumora-local-mode','1'); }catch(e){} flash('Nuvem indisponível — entrando em modo local…', true); setTimeout(enterLumora, 1200); }
+  // erro de rede (backend fora/inalcançável) não pode trancar o usuário fora do app
+  const isNetErr = e => !!e && /fetch|network|failed to fetch|load failed/i.test(e.message || '');
   const isRecovery = location.hash.includes('type=recovery');
-  sb.auth.getSession().then(({data:{session}})=>{ if(session && !isRecovery) enterLumora(); });
+  withTimeout(sb.auth.getSession()).then(res => {
+    if (res === TIMED_OUT) return localFallback();
+    const session = res.data && res.data.session;
+    if (session && !isRecovery) enterLumora();
+  }).catch(localFallback);
 
   // ---- Redefinição de senha: tudo dentro do próprio card ----
   const resetForm = document.getElementById('resetForm');
@@ -465,8 +475,11 @@
     e.preventDefault();
     if (!form.checkValidity()) { form.reportValidity(); return; }
     setLoading(true);
-    const { error } = await sb.auth.signInWithPassword({ email: emailEl.value.trim(), password: pwEl.value });
+    const res = await withTimeout(sb.auth.signInWithPassword({ email: emailEl.value.trim(), password: pwEl.value }));
     setLoading(false);
+    if (res === TIMED_OUT) return localFallback();
+    const { error } = res;
+    if (isNetErr(error)) return localFallback();
     if (error) { flash(error.message==='Invalid login credentials' ? 'E-mail ou senha incorretos. Use “Criar agora” se não tem conta.' : error.message); return; }
     enterLumora();
   });

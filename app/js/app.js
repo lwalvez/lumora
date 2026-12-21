@@ -1510,12 +1510,14 @@ async function confirmExport(){
 // init
 addEventListener('DOMContentLoaded',async()=>{
   setThemeIcon();
+  // nav ligada antes de qualquer await: falha de rede não pode deixar o app sem navegação
+  document.querySelectorAll(".navlink").forEach(l=>l.onclick=()=>go(l.dataset.view));
   // autentica + carrega dados da nuvem (redireciona pro login se não houver sessão)
   if(window.cloudInit){ const ok=await cloudInit(); if(!ok)return; }
+  if(window.CLOUD_OFF) toast("Nuvem indisponível — modo local, sem sincronizar.");
   const em=document.getElementById('acct-email'); if(em&&window.userEmail)em.textContent=userEmail()||'conta';
   loadNotes();loadFDecks();renderImport();renderChat();initDrive();loadGroqSettings();
   loadSimHist();renderSimHist();
-  document.querySelectorAll('.navlink').forEach(l=>l.onclick=()=>go(l.dataset.view));
   startEmoji();
   applyNavOrder();renderNavToggles();applyNavVisibility();
   go('tutor'); // página inicial = Tutor IA
