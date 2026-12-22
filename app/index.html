@@ -13,8 +13,6 @@
 <link rel="stylesheet" href="css/style.css?v=41">
 <script src="js/icons.js?v=42"></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="js/supabase.js?v=42"></script>
 <script src="https://cdn.jsdelivr.net/npm/@twemoji/api@15.1.0/dist/twemoji.min.js" crossorigin="anonymous"></script>
 <style>
   body{display:flex;min-height:100vh}
@@ -490,11 +488,8 @@
   <div class="navlink" data-view="settings"><span class="nav-emo emo">⚙️</span>Configurações</div>
   <div class="side-foot">
     <div class="acct">
-      <div class="acct-user"><span class="sync-dot" id="sync-dot"></span><span id="acct-email" class="muted">—</span></div>
-      <div style="display:flex;gap:8px">
-        <button class="theme-btn" onclick="toggleTheme()" id="themeBtn" aria-label="Tema" style="flex:1;border-radius:999px;height:40px"></button>
-        <button class="theme-btn" onclick="cloudLogout()" aria-label="Sair" title="Sair" style="border-radius:999px;height:40px;width:40px"><svg class="ic"><use href="#ic-link"/></svg></button>
-      </div>
+      <div class="acct-user"><span class="sync-dot" id="sync-dot"></span><span id="acct-email" class="muted">dados neste dispositivo</span></div>
+      <button class="theme-btn" onclick="toggleTheme()" id="themeBtn" aria-label="Tema" style="width:100%;border-radius:999px;height:40px"></button>
     </div>
   </div>
 </aside>

@@ -6,7 +6,7 @@
 const CACHE = 'lumora-v1';
 const CORE = [
   './', './index.html',
-  './css/style.css', './js/icons.js', './js/supabase.js', './js/app.js',
+  './css/style.css', './js/icons.js', './js/app.js',
   './icon.svg', './manifest.webmanifest'
 ];
 
