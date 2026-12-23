@@ -1,5 +1,8 @@
 {
   "functions": {
     "api/**/*.js": { "maxDuration": 300 }
-  }
+  },
+  "rewrites": [
+    { "source": "/api/chat/completions", "destination": "/api/chat/completions.js" }
+  ]
 }
