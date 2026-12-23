@@ -2,12 +2,303 @@
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8" />
-<meta http-equiv="refresh" content="0; url=app/index.html" />
-<title>Lumora</title>
-<link rel="canonical" href="app/index.html" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Entrar · Lumora</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+  :root {
+    --glass-bg: rgba(255, 255, 255, 0.08);
+    --glass-border: rgba(255, 255, 255, 0.22);
+    --glass-highlight: rgba(255, 255, 255, 0.55);
+    --text: #f4f6fb;
+    --text-dim: rgba(244, 246, 251, 0.62);
+    --accent: #6ea8ff;
+    --accent-2: #b07bff;
+    --radius: 28px;
+    --field-radius: 16px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html, body { height: 100%; }
+
+  body {
+    font-family: "Inter", system-ui, -apple-system, sans-serif;
+    color: var(--text);
+    background: #0a0a12;
+    display: grid;
+    place-items: center;
+    overflow: hidden;
+    position: relative;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* ---- Animated ambient background ---- */
+  .scene {
+    position: fixed;
+    inset: 0;
+    overflow: hidden;
+    z-index: 0;
+  }
+  .blob {
+    position: absolute;
+    border-radius: 50%;
+    filter: blur(70px);
+    opacity: 0.7;
+    will-change: transform;
+  }
+  .blob.b1 { width: 46vw; height: 46vw; background: #5564ff; top: -10%; left: -8%; animation: drift1 18s ease-in-out infinite; }
+  .blob.b2 { width: 40vw; height: 40vw; background: #ff5fa2; bottom: -14%; right: -6%; animation: drift2 22s ease-in-out infinite; }
+  .blob.b3 { width: 34vw; height: 34vw; background: #34e0d4; top: 40%; left: 45%; animation: drift3 26s ease-in-out infinite; }
+
+  @keyframes drift1 { 0%,100% { transform: translate(0,0) scale(1); } 50% { transform: translate(8vw,6vh) scale(1.15); } }
+  @keyframes drift2 { 0%,100% { transform: translate(0,0) scale(1); } 50% { transform: translate(-7vw,-5vh) scale(1.1); } }
+  @keyframes drift3 { 0%,100% { transform: translate(0,0) scale(1); } 50% { transform: translate(-6vw,4vh) scale(1.2); } }
+
+  .grain {
+    position: fixed;
+    inset: 0;
+    z-index: 1;
+    pointer-events: none;
+    opacity: 0.04;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+
+  /* ---- Glass card ---- */
+  .card {
+    position: relative;
+    z-index: 2;
+    width: min(92vw, 400px);
+    padding: 40px 34px 34px;
+    border-radius: var(--radius);
+    background: var(--glass-bg);
+    border: 1px solid var(--glass-border);
+    backdrop-filter: blur(28px) saturate(180%);
+    -webkit-backdrop-filter: blur(28px) saturate(180%);
+    box-shadow:
+      0 20px 60px rgba(0, 0, 0, 0.45),
+      inset 0 1px 0 var(--glass-highlight),
+      inset 0 -1px 1px rgba(0, 0, 0, 0.25);
+    overflow: hidden;
+    transition: transform 0.18s ease;
+  }
+  /* specular sheen following pointer */
+  .card::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background: radial-gradient(
+      420px circle at var(--mx, 50%) var(--my, 0%),
+      rgba(255, 255, 255, 0.18),
+      transparent 60%
+    );
+    pointer-events: none;
+    transition: background 0.1s;
+  }
+  /* top edge light refraction */
+  .card::after {
+    content: "";
+    position: absolute;
+    top: 0; left: 8%;
+    width: 84%;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, rgba(255,255,255,0.7), transparent);
+    pointer-events: none;
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 28px;
+  }
+  .brand .mark {
+    width: 42px; height: 42px;
+    border-radius: 13px;
+    display: grid;
+    place-items: center;
+    background: linear-gradient(135deg, var(--accent), var(--accent-2));
+    box-shadow: 0 6px 18px rgba(110,168,255,0.45), inset 0 1px 0 rgba(255,255,255,0.4);
+  }
+  .brand .mark svg { width: 22px; height: 22px; }
+  .brand h1 { font-size: 17px; font-weight: 600; letter-spacing: -0.01em; }
+  .brand p { font-size: 12px; color: var(--text-dim); }
+
+  .head { margin-bottom: 24px; }
+  .head h2 { font-size: 25px; font-weight: 700; letter-spacing: -0.02em; }
+  .head span { font-size: 14px; color: var(--text-dim); display: block; margin-top: 5px; }
+
+  .field { margin-bottom: 16px; }
+  .field label {
+    display: block;
+    font-size: 12.5px;
+    font-weight: 500;
+    color: var(--text-dim);
+    margin-bottom: 7px;
+    padding-left: 4px;
+  }
+  .input-wrap { position: relative; }
+  .input-wrap .icon {
+    position: absolute;
+    left: 15px; top: 50%;
+    transform: translateY(-50%);
+    width: 18px; height: 18px;
+    color: var(--text-dim);
+    pointer-events: none;
+  }
+  .field input {
+    width: 100%;
+    padding: 14px 16px 14px 44px;
+    font: inherit;
+    font-size: 14.5px;
+    color: var(--text);
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: var(--field-radius);
+    outline: none;
+    transition: border-color 0.18s, background 0.18s, box-shadow 0.18s;
+  }
+  .field input::placeholder { color: rgba(244,246,251,0.35); }
+  .field input:focus {
+    border-color: rgba(110, 168, 255, 0.7);
+    background: rgba(255, 255, 255, 0.1);
+    box-shadow: 0 0 0 4px rgba(110, 168, 255, 0.16);
+  }
+
+
+  .btn {
+    margin-top: 8px;
+    width: 100%;
+    padding: 15px;
+    font: inherit;
+    font-size: 15px;
+    font-weight: 600;
+    color: #fff;
+    cursor: pointer;
+    border: 1px solid rgba(255,255,255,0.25);
+    border-radius: var(--field-radius);
+    background: linear-gradient(135deg, var(--accent), var(--accent-2));
+    box-shadow: 0 10px 26px rgba(110,168,255,0.4), inset 0 1px 0 rgba(255,255,255,0.5);
+    position: relative;
+    overflow: hidden;
+    transition: transform 0.12s, box-shadow 0.2s;
+  }
+  .btn:hover { box-shadow: 0 14px 34px rgba(110,168,255,0.55), inset 0 1px 0 rgba(255,255,255,0.5); }
+  .btn:active { transform: scale(0.98); }
+  .btn .spinner {
+    display: none;
+    width: 18px; height: 18px;
+    border: 2px solid rgba(255,255,255,0.4);
+    border-top-color: #fff;
+    border-radius: 50%;
+    animation: spin 0.7s linear infinite;
+    margin: 0 auto;
+  }
+  .btn.loading span { visibility: hidden; }
+  .btn.loading .spinner { display: block; position: absolute; inset: 0; margin: auto; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+
+  @media (max-width: 420px) {
+    .card { padding: 32px 24px 28px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .blob { animation: none; }
+  }
+</style>
 </head>
-<body style="margin:0;background:#0a0a12;color:#f4f6fb;font:15px/1.5 system-ui,sans-serif;display:grid;place-items:center;height:100vh">
-  <p>Abrindo o Lumora… <a href="app/index.html" style="color:#6ea8ff">entrar agora</a></p>
-<script>location.replace('app/index.html');</script>
+<body>
+  <div class="scene" aria-hidden="true">
+    <div class="blob b1"></div>
+    <div class="blob b2"></div>
+    <div class="blob b3"></div>
+  </div>
+  <div class="grain" aria-hidden="true"></div>
+
+  <main class="card" id="card">
+    <div class="brand">
+      <div class="mark">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 2l3 6 6 .9-4.5 4.3 1.1 6.3L12 16.8 6.4 19.5l1.1-6.3L3 8.9 9 8z"/>
+        </svg>
+      </div>
+      <div>
+        <h1>Lumora</h1>
+        <p>Aprenda mais rápido</p>
+      </div>
+    </div>
+
+    <div class="head">
+      <h2>Entrar no Lumora</h2>
+      <span>Enviamos um link por e-mail — sem senha pra lembrar</span>
+    </div>
+
+    <form id="form" novalidate>
+      <div class="field">
+        <label for="email">E-mail</label>
+        <div class="input-wrap">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="2" y="4" width="20" height="16" rx="3"/><path d="m2 7 10 6 10-6"/>
+          </svg>
+          <input type="email" id="email" name="email" placeholder="voce@exemplo.com" autocomplete="email" required />
+        </div>
+      </div>
+
+      <button type="submit" class="btn" id="submitBtn">
+        <span>Enviar link de acesso</span>
+        <div class="spinner"></div>
+      </button>
+    </form>
+    <p id="msg" style="margin-top:14px;font-size:13px;text-align:center;display:none"></p>
+  </main>
+
+<script>
+  // Brilho que segue o ponteiro
+  const card = document.getElementById('card');
+  card.addEventListener('pointermove', (e) => {
+    const r = card.getBoundingClientRect();
+    card.style.setProperty('--mx', ((e.clientX - r.left) / r.width * 100) + '%');
+    card.style.setProperty('--my', ((e.clientY - r.top) / r.height * 100) + '%');
+  });
+  card.addEventListener('pointerleave', () => {
+    card.style.setProperty('--mx', '50%');
+    card.style.setProperty('--my', '0%');
+  });
+
+  // ---- Auth por link mágico ----
+  const SUPA_URL = '__SUPA_URL__';
+  const SUPA_KEY = '__SUPA_KEY__';
+  const APP_URL = new URL('app/index.html', location.href).href;
+  const sb = window.supabase.createClient(SUPA_URL, SUPA_KEY);
+
+  const form = document.getElementById('form');
+  const btn = document.getElementById('submitBtn');
+  const emailEl = document.getElementById('email');
+  const setLoading = on => { btn.classList.toggle('loading', on); btn.disabled = on; };
+  function flash(msg, ok){
+    const n = document.getElementById('msg');
+    n.style.display = 'block';
+    n.style.color = ok ? '#7dffc4' : '#ff9bb0';
+    n.textContent = msg;
+  }
+
+  // já tem sessão neste navegador? entra direto
+  sb.auth.getSession().then(({ data }) => { if (data && data.session) location.replace(APP_URL); });
+
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if (!form.checkValidity()) { form.reportValidity(); return; }
+    const email = emailEl.value.trim();
+    setLoading(true);
+    const { error } = await sb.auth.signInWithOtp({ email, options: { emailRedirectTo: APP_URL } });
+    setLoading(false);
+    if (error) { flash(error.message); return; }
+    flash('Link enviado para ' + email + '. Abra o e-mail neste navegador para entrar.', true);
+  });
+</script>
 </body>
 </html>

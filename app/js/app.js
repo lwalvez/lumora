@@ -796,7 +796,7 @@ function renderFDeckGrid(root){
           <div class="go">
             <button class="btn btn-grad btn-sm" onclick="event.stopPropagation();studyFDeck('${d.id}')"><svg class="ic"><use href="#ic-brain"/></svg> Estudar</button>
             <button class="btn btn-ghost btn-sm" onclick="event.stopPropagation();openFDeck('${d.id}')">Editar</button>
-            <button class="btn btn-ghost btn-sm" title="Exportar" onclick="event.stopPropagation();exportFDeck('${d.id}')"><span class="nav-emo emo">📁</span></button>
+            <button class="btn btn-ghost btn-sm" title="Exportar" onclick="event.stopPropagation();exportFDeck('${d.id}')"><svg class="ic"><use href="#ic-save"/></svg></button>
           </div>
         </div>`).join('')}
       <div class="fcd add" onclick="newFDeck()"><svg class="ic"><use href="#ic-plus"/></svg>Criar novo deck${activeFolder!=='all'&&activeFolder!=='none'?' em '+esc(folderName(activeFolder)):''}</div>
@@ -1285,9 +1285,19 @@ function uid(p){return p+Date.now()+Math.random().toString(36).slice(2,6);}
 function dvDB(){return new Promise((res,rej)=>{const r=indexedDB.open('lumora_drive_db',1);
   r.onupgradeneeded=()=>{if(!r.result.objectStoreNames.contains('blobs'))r.result.createObjectStore('blobs');};
   r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error);});}
-async function dvPut(id,blob){const db=await dvDB();return new Promise((res,rej)=>{const t=db.transaction('blobs','readwrite');t.objectStore('blobs').put(blob,id);t.oncomplete=()=>res();t.onerror=()=>rej(t.error);});}
-async function dvGet(id){const db=await dvDB();return new Promise((res,rej)=>{const t=db.transaction('blobs','readonly');const q=t.objectStore('blobs').get(id);q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error);});}
-async function dvDel(id){const db=await dvDB();return new Promise(res=>{const t=db.transaction('blobs','readwrite');t.objectStore('blobs').delete(id);t.oncomplete=()=>res();t.onerror=()=>res();});}
+async function dvPutLocal(id,blob){const db=await dvDB();return new Promise((res,rej)=>{const t=db.transaction('blobs','readwrite');t.objectStore('blobs').put(blob,id);t.oncomplete=()=>res();t.onerror=()=>rej(t.error);});}
+async function dvGetLocal(id){const db=await dvDB();return new Promise((res,rej)=>{const t=db.transaction('blobs','readonly');const q=t.objectStore('blobs').get(id);q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error);});}
+async function dvDelLocal(id){const db=await dvDB();return new Promise(res=>{const t=db.transaction('blobs','readwrite');t.objectStore('blobs').delete(id);t.oncomplete=()=>res();t.onerror=()=>res();});}
+// IndexedDB e nuvem sempre juntos: sem isso o arquivo some ao trocar de navegador
+async function dvPut(id,blob){await dvPutLocal(id,blob);if(window.cloudPutFile)await cloudPutFile(id,blob);}
+async function dvDel(id){await dvDelLocal(id);if(window.cloudDelFile)await cloudDelFile(id);}
+async function dvGet(id){
+  const local=await dvGetLocal(id);if(local)return local;
+  if(!window.cloudGetFile)return local;
+  const remote=await cloudGetFile(id);          // primeiro acesso neste navegador: baixa sob demanda
+  if(remote)await dvPutLocal(id,remote);        // e guarda pra nao baixar de novo
+  return remote;
+}
 
 function loadDrive(){
   try{driveFiles=JSON.parse(localStorage.getItem(DRIVE_KEY))||[]}catch(e){driveFiles=[]}
@@ -1296,6 +1306,7 @@ function loadDrive(){
 function saveDrive(){
   localStorage.setItem(DRIVE_KEY,JSON.stringify(driveFiles));
   localStorage.setItem(DRIVE_FOLDERS_KEY,JSON.stringify(driveFolders));
+  if(window.cloudSync)cloudSync();
 }
 function folderPath(id){const p=[];let c=id;while(c){const f=driveFolders.find(x=>x.id===c);if(!f)break;p.unshift(f);c=f.parent;}return p;}
 function descendants(id){const out=[id];driveFolders.filter(f=>f.parent===id).forEach(f=>out.push(...descendants(f.id)));return out;}
