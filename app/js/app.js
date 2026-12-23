@@ -795,8 +795,6 @@ function renderFDeckGrid(root){
           <div class="meta">${d.cards.length} cards${d.folderId?` · <span class="emo">📁</span> ${esc(folderName(d.folderId))}`:''}</div>
           <div class="go">
             <button class="btn btn-grad btn-sm" onclick="event.stopPropagation();studyFDeck('${d.id}')"><svg class="ic"><use href="#ic-brain"/></svg> Estudar</button>
-            <button class="btn btn-ghost btn-sm" onclick="event.stopPropagation();openFDeck('${d.id}')">Editar</button>
-            <button class="btn btn-ghost btn-sm" title="Exportar" onclick="event.stopPropagation();exportFDeck('${d.id}')"><svg class="ic"><use href="#ic-save"/></svg></button>
           </div>
         </div>`).join('')}
       <div class="fcd add" onclick="newFDeck()"><svg class="ic"><use href="#ic-plus"/></svg>Criar novo deck${activeFolder!=='all'&&activeFolder!=='none'?' em '+esc(folderName(activeFolder)):''}</div>
