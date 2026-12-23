@@ -1,7 +1,7 @@
 /* Lumora — Supabase: sessão (link mágico) + sincronização do estado e dos arquivos.
    Chave publishable: é pública por design; quem protege os dados é a RLS. */
-const SUPA_URL = '__SUPA_URL__';
-const SUPA_KEY = '__SUPA_KEY__';
+const SUPA_URL = 'https://fnobvslgrhddeztmikpu.supabase.co';
+const SUPA_KEY = 'sb_publishable_jzbsFcq3HtEC38_m6dohCw_c021g0gV';
 const LOGIN_URL = '../index.html';
 const DRIVE_BUCKET = 'lumora-drive';
 const CLOUD_TIMEOUT = 8000;
