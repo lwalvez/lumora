@@ -441,7 +441,7 @@ function quickAsk(t){document.getElementById('chat-in').value=t;sendChat();}
 async function sendChat(){
   const inp=document.getElementById('chat-in'),txt=inp.value.trim();if(!txt)return;
   CHAT.push({r:'user',t:esc(txt),raw:txt});inp.value='';renderChat();
-  if(groqKey()){ // IA real via Groq
+  if(aiReady()){ // IA real
     CHAT.push({r:'ai',t:'…'});renderChat();
     try{
       const msgs=[{role:'system',content:'Você é o Tutor IA do Lumora, um app de estudos. Responda em português, de forma didática e concisa.'}];
@@ -887,7 +887,7 @@ async function translateText(text,lang){
     if(out)return out;
     throw new Error('vazio');
   }catch(e){ // fallback: Groq, se tiver chave
-    if(groqKey()){
+    if(aiReady()){
       try{return (await groqChat([
         {role:'system',content:'Translate the user text to the language with ISO code "'+lang+'". Reply with ONLY the translation, no quotes, no notes.'},
         {role:'user',content:text}
@@ -1012,15 +1012,18 @@ const GROQ_KEY='lumora_groq_key',GROQ_MODEL='lumora_groq_model',AI_BASE='lumora_
 function groqKey(){return localStorage.getItem(GROQ_KEY)||'';}
 function groqModel(){return localStorage.getItem(GROQ_MODEL)||'llama-3.3-70b-versatile';}
 // Cada <option> carrega seu data-base, entao provedor e modelo nunca dessincronizam.
-function aiBase(){return localStorage.getItem(AI_BASE)||'https://api.groq.com/openai/v1';}
+function aiBase(){return localStorage.getItem(AI_BASE)||'/api';}
+// Proxy do proprio site: a credencial fica no servidor, o navegador nao manda chave.
+function aiProxy(){return aiBase()==='/api';}
+function aiReady(){return aiProxy()||!!groqKey();}
 function pickedBase(){const o=document.getElementById('groq-model')?.selectedOptions?.[0];return o?.dataset.base||aiBase();}
 async function groqChat(messages,maxTokens){
-  const key=groqKey();if(!key)throw new Error('sem chave');
+  const key=groqKey();if(!aiProxy()&&!key)throw new Error('sem chave');
   const body={model:groqModel(),messages,temperature:0.6};
   if(maxTokens)body.max_tokens=maxTokens;
   const res=await fetch(aiBase()+'/chat/completions',{
     method:'POST',
-    headers:{'Content-Type':'application/json','Authorization':'Bearer '+key},
+    headers:key?{'Content-Type':'application/json','Authorization':'Bearer '+key}:{'Content-Type':'application/json'},
     body:JSON.stringify(body)
   });
   if(!res.ok){let d='';try{d=(await res.json()).error?.message||''}catch(e){}throw new Error((res.status)+(d?' · '+d:''));}
@@ -1029,15 +1032,15 @@ async function groqChat(messages,maxTokens){
 function loadGroqSettings(){
   const k=document.getElementById('groq-key'),m=document.getElementById('groq-model');
   if(k)k.value=groqKey();
-  if(m)m.value=groqModel();
+  if(m)m.value=aiProxy()?'proxy':groqModel();
 }
 function setGroqStatus(msg,cls){const el=document.getElementById('groq-status');if(!el)return;el.textContent=msg;el.className='set-status '+(cls||'muted');}
 function saveGroq(){
   const k=document.getElementById('groq-key').value.trim(),m=document.getElementById('groq-model').value;
   if(k)localStorage.setItem(GROQ_KEY,k);else localStorage.removeItem(GROQ_KEY);
-  localStorage.setItem(GROQ_MODEL,m);
+  if(m!=='proxy')localStorage.setItem(GROQ_MODEL,m);
   localStorage.setItem(AI_BASE,pickedBase());
-  setGroqStatus(k?'✓ Chave salva. Tutor IA ativado.':'Chave removida — Tutor IA em modo demo.','ok');
+  setGroqStatus(pickedBase()==='/api'?'✓ Pronto. IA do Lumora, sem chave.':(k?'✓ Chave salva. Tutor IA ativado.':'Chave removida — Tutor IA em modo demo.'),'ok');
 }
 function clearGroq(){
   localStorage.removeItem(GROQ_KEY);
@@ -1046,8 +1049,8 @@ function clearGroq(){
 }
 async function testGroq(){
   const k=document.getElementById('groq-key').value.trim();
-  if(!k){setGroqStatus('Cole uma chave primeiro.','err');return;}
-  localStorage.setItem(GROQ_KEY,k);localStorage.setItem(GROQ_MODEL,document.getElementById('groq-model').value);localStorage.setItem(AI_BASE,pickedBase());
+  if(!k&&pickedBase()!=='/api'){setGroqStatus('Cole uma chave primeiro.','err');return;}
+  if(k)localStorage.setItem(GROQ_KEY,k);const _m=document.getElementById('groq-model').value;if(_m!=='proxy')localStorage.setItem(GROQ_MODEL,_m);localStorage.setItem(AI_BASE,pickedBase());
   setGroqStatus('Testando…','muted');
   try{const r=await groqChat([{role:'user',content:'responda apenas: ok'}]);setGroqStatus('✓ Conectado. Resposta: '+r.slice(0,40),'ok');}
   catch(e){setGroqStatus('✗ Falhou: '+e.message,'err');}
@@ -1068,7 +1071,7 @@ function parseQuiz(txt){
 async function genSim(){
   const topic=document.getElementById('sim-topic').value.trim();
   if(!topic){simSetStatus('Digite um tema.','err');return;}
-  if(!groqKey()){simSetStatus('Configure a chave da Groq em Configurações para gerar simulados.','err');return;}
+  if(!aiReady()){simSetStatus('IA indisponível — escolha um modelo em Configurações.','err');return;}
   const n=Math.min(70,Math.max(1,parseInt(document.getElementById('sim-count').value,10)||10));
   const diff=document.getElementById('sim-diff').value;
   const btn=document.getElementById('sim-gen');btn.disabled=true;

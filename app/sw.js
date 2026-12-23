@@ -3,7 +3,7 @@
    - navegação + same-origin: network-first (mantém o cache-bust ?v quando online),
      cai pro cache quando offline;
    - cross-origin (CDNs): stale-while-revalidate. */
-const CACHE = 'lumora-v6';
+const CACHE = 'lumora-v7';
 const CORE = [
   './', './index.html',
   './css/style.css', './js/icons.js', './js/supabase.js', './js/app.js',

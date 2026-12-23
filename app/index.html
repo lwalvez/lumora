@@ -639,7 +639,7 @@
   <section class="view" id="view-settings">
     <div class="panel glass" style="max-width:640px">
       <h3><svg><use href="#ic-spark"/></svg> IA · modelos grátis</h3>
-      <p class="muted" style="font-size:13px;margin-bottom:16px">Cole a chave do provedor do modelo escolhido para ativar o Tutor IA. A chave fica salva só neste navegador (localStorage) e só é enviada ao provedor daquele modelo.</p>
+      <p class="muted" style="font-size:13px;margin-bottom:16px">A IA já vem ligada e não precisa de chave: o pedido passa pelo servidor do próprio Lumora, que guarda a credencial. Os outros modelos são opcionais e aí sim pedem chave sua, salva só neste navegador (localStorage).</p>
       <label class="set-lbl">Chave da API (sk-or-v1-… no OpenRouter, gsk_… na Groq)</label>
       <div class="set-row">
         <input id="groq-key" type="password" placeholder="sk-or-v1-... ou gsk_..." autocomplete="off" spellcheck="false">
@@ -647,6 +647,9 @@
       </div>
       <label class="set-lbl">Modelo</label>
       <select id="groq-model">
+        <optgroup label="Lumora · já configurado">
+          <option value="proxy" data-base="/api">IA do Lumora — sem chave, de graça</option>
+        </optgroup>
         <optgroup label="OpenRouter · grátis (1M contexto)">
           <option value="z-ai/glm-5.3:free" data-base="https://openrouter.ai/api/v1">GLM 5.3 — o mais forte no geral</option>
           <option value="nvidia/nemotron-3-ultra-550b-a55b:free" data-base="https://openrouter.ai/api/v1">Nemotron 3 Ultra 550B</option>
@@ -667,7 +670,7 @@
         <button class="btn" onclick="clearGroq()">Remover chave</button>
       </div>
       <div id="groq-status" class="set-status muted"></div>
-      <p class="muted" style="font-size:12px;margin-top:14px">Chave grátis: <b>openrouter.ai/keys</b> (modelos de cima) ou <b>console.groq.com/keys</b> (modelos Groq). Trocar de grupo de modelo exige a chave daquele provedor.</p>
+      <p class="muted" style="font-size:12px;margin-top:14px">A IA do Lumora roda no <b>Nemotron 3.5 Lightning</b> (1M de contexto) e é grátis — mas a NVIDIA pode reter os prompts para treinar. Se preferir privacidade, use um modelo do OpenRouter com chave sua: <b>openrouter.ai/keys</b> ou <b>console.groq.com/keys</b>.</p>
     </div>
 
     <div class="panel glass" style="max-width:640px;margin-top:16px">
@@ -685,6 +688,6 @@
   <div class="navlink active" data-view="today"><span class="nav-emo emo">🏠</span>Hoje</div>
 </nav>
 
-<script src="js/app.js?v=50"></script>
+<script src="js/app.js?v=51"></script>
 </body>
 </html>
