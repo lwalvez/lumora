@@ -1008,14 +1008,17 @@ function startEmoji(){
 }
 
 // ===== Groq (IA) =====
-const GROQ_KEY='lumora_groq_key',GROQ_MODEL='lumora_groq_model';
+const GROQ_KEY='lumora_groq_key',GROQ_MODEL='lumora_groq_model',AI_BASE='lumora_ai_base';
 function groqKey(){return localStorage.getItem(GROQ_KEY)||'';}
 function groqModel(){return localStorage.getItem(GROQ_MODEL)||'llama-3.3-70b-versatile';}
+// Cada <option> carrega seu data-base, entao provedor e modelo nunca dessincronizam.
+function aiBase(){return localStorage.getItem(AI_BASE)||'https://api.groq.com/openai/v1';}
+function pickedBase(){const o=document.getElementById('groq-model')?.selectedOptions?.[0];return o?.dataset.base||aiBase();}
 async function groqChat(messages,maxTokens){
   const key=groqKey();if(!key)throw new Error('sem chave');
   const body={model:groqModel(),messages,temperature:0.6};
   if(maxTokens)body.max_tokens=maxTokens;
-  const res=await fetch('https://api.groq.com/openai/v1/chat/completions',{
+  const res=await fetch(aiBase()+'/chat/completions',{
     method:'POST',
     headers:{'Content-Type':'application/json','Authorization':'Bearer '+key},
     body:JSON.stringify(body)
@@ -1033,6 +1036,7 @@ function saveGroq(){
   const k=document.getElementById('groq-key').value.trim(),m=document.getElementById('groq-model').value;
   if(k)localStorage.setItem(GROQ_KEY,k);else localStorage.removeItem(GROQ_KEY);
   localStorage.setItem(GROQ_MODEL,m);
+  localStorage.setItem(AI_BASE,pickedBase());
   setGroqStatus(k?'✓ Chave salva. Tutor IA ativado.':'Chave removida — Tutor IA em modo demo.','ok');
 }
 function clearGroq(){
@@ -1043,7 +1047,7 @@ function clearGroq(){
 async function testGroq(){
   const k=document.getElementById('groq-key').value.trim();
   if(!k){setGroqStatus('Cole uma chave primeiro.','err');return;}
-  localStorage.setItem(GROQ_KEY,k);localStorage.setItem(GROQ_MODEL,document.getElementById('groq-model').value);
+  localStorage.setItem(GROQ_KEY,k);localStorage.setItem(GROQ_MODEL,document.getElementById('groq-model').value);localStorage.setItem(AI_BASE,pickedBase());
   setGroqStatus('Testando…','muted');
   try{const r=await groqChat([{role:'user',content:'responda apenas: ok'}]);setGroqStatus('✓ Conectado. Resposta: '+r.slice(0,40),'ok');}
   catch(e){setGroqStatus('✗ Falhou: '+e.message,'err');}

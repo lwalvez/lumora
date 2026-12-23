@@ -638,19 +638,28 @@
   <!-- SETTINGS -->
   <section class="view" id="view-settings">
     <div class="panel glass" style="max-width:640px">
-      <h3><svg><use href="#ic-spark"/></svg> IA · Groq API</h3>
-      <p class="muted" style="font-size:13px;margin-bottom:16px">Cole sua chave da Groq para ativar o Tutor IA. A chave fica salva só neste navegador (localStorage), nunca é enviada a outro servidor além da Groq.</p>
-      <label class="set-lbl">Chave da API (gsk_…)</label>
+      <h3><svg><use href="#ic-spark"/></svg> IA · modelos grátis</h3>
+      <p class="muted" style="font-size:13px;margin-bottom:16px">Cole a chave do provedor do modelo escolhido para ativar o Tutor IA. A chave fica salva só neste navegador (localStorage) e só é enviada ao provedor daquele modelo.</p>
+      <label class="set-lbl">Chave da API (sk-or-v1-… no OpenRouter, gsk_… na Groq)</label>
       <div class="set-row">
-        <input id="groq-key" type="password" placeholder="gsk_..." autocomplete="off" spellcheck="false">
+        <input id="groq-key" type="password" placeholder="sk-or-v1-... ou gsk_..." autocomplete="off" spellcheck="false">
         <button class="theme-btn" type="button" onclick="toggleGroqKey()" id="groq-eye" title="Mostrar/ocultar">👁️</button>
       </div>
       <label class="set-lbl">Modelo</label>
       <select id="groq-model">
-        <option value="llama-3.3-70b-versatile">llama-3.3-70b-versatile</option>
-        <option value="llama-3.1-8b-instant">llama-3.1-8b-instant</option>
-        <option value="openai/gpt-oss-120b">openai/gpt-oss-120b</option>
-        <option value="qwen/qwen3-32b">qwen/qwen3-32b</option>
+        <optgroup label="OpenRouter · grátis (1M contexto)">
+          <option value="z-ai/glm-5.3:free" data-base="https://openrouter.ai/api/v1">GLM 5.3 — o mais forte no geral</option>
+          <option value="nvidia/nemotron-3-ultra-550b-a55b:free" data-base="https://openrouter.ai/api/v1">Nemotron 3 Ultra 550B</option>
+          <option value="prime-intellect/intellect-4:free" data-base="https://openrouter.ai/api/v1">INTELLECT-4</option>
+          <option value="nvidia/nemotron-3.5-super-vl:free" data-base="https://openrouter.ai/api/v1">Nemotron 3.5 Super VL — lê imagem</option>
+          <option value="google/gemma-4-31b-it:free" data-base="https://openrouter.ai/api/v1">Gemma 4 31B</option>
+        </optgroup>
+        <optgroup label="Groq · grátis (mais rápido, 128k)">
+          <option value="llama-3.3-70b-versatile" data-base="https://api.groq.com/openai/v1">llama-3.3-70b-versatile</option>
+          <option value="llama-3.1-8b-instant" data-base="https://api.groq.com/openai/v1">llama-3.1-8b-instant</option>
+          <option value="openai/gpt-oss-120b" data-base="https://api.groq.com/openai/v1">openai/gpt-oss-120b</option>
+          <option value="qwen/qwen3-32b" data-base="https://api.groq.com/openai/v1">qwen/qwen3-32b</option>
+        </optgroup>
       </select>
       <div class="set-actions">
         <button class="btn btn-grad" onclick="saveGroq()">Salvar</button>
@@ -658,7 +667,7 @@
         <button class="btn" onclick="clearGroq()">Remover chave</button>
       </div>
       <div id="groq-status" class="set-status muted"></div>
-      <p class="muted" style="font-size:12px;margin-top:14px">Pegue uma chave grátis em <b>console.groq.com/keys</b>.</p>
+      <p class="muted" style="font-size:12px;margin-top:14px">Chave grátis: <b>openrouter.ai/keys</b> (modelos de cima) ou <b>console.groq.com/keys</b> (modelos Groq). Trocar de grupo de modelo exige a chave daquele provedor.</p>
     </div>
 
     <div class="panel glass" style="max-width:640px;margin-top:16px">
@@ -676,6 +685,6 @@
   <div class="navlink active" data-view="today"><span class="nav-emo emo">🏠</span>Hoje</div>
 </nav>
 
-<script src="js/app.js?v=49"></script>
+<script src="js/app.js?v=50"></script>
 </body>
 </html>
