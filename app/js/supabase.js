@@ -1,8 +1,7 @@
-/* Lumora — Supabase: sessão (link mágico) + sincronização do estado e dos arquivos.
+/* Lumora — Supabase: sessão anônima + sincronização do estado e dos arquivos.
    Chave publishable: é pública por design; quem protege os dados é a RLS. */
 const SUPA_URL = 'https://fnobvslgrhddeztmikpu.supabase.co';
 const SUPA_KEY = 'sb_publishable_jzbsFcq3HtEC38_m6dohCw_c021g0gV';
-const LOGIN_URL = '../index.html';
 const DRIVE_BUCKET = 'lumora-drive';
 const CLOUD_TIMEOUT = 8000;
 
@@ -31,8 +30,14 @@ function syncDot(state){ // '' | 'on' | 'err'
 async function cloudInit(){
   const res = await withTimeout(sb.auth.getSession());
   if (res === TIMED_OUT || res.error) { window.CLOUD_OFF = true; syncDot('err'); return true; }
-  const session = res.data && res.data.session;
-  if (!session) { location.replace(LOGIN_URL); return false; }
+  let session = res.data && res.data.session;
+  if (!session) {
+    // Sem tela de login: a identidade e uma conta anonima deste navegador.
+    // shortcut: anonimo nao atravessa navegadores, upgrade quando houver login de verdade
+    const anon = await withTimeout(sb.auth.signInAnonymously());
+    if (anon === TIMED_OUT || anon.error) { window.CLOUD_OFF = true; syncDot('err'); return true; }
+    session = anon.data.session;
+  }
   CURRENT_USER = session.user;
 
   const { data, error } = await sb.from('user_data').select('data').eq('user_id', CURRENT_USER.id).maybeSingle();
@@ -90,10 +95,4 @@ async function cloudDelFile(id){
   await sb.storage.from(DRIVE_BUCKET).remove([filePath(id)]);
 }
 
-async function cloudLogout(){
-  await sb.auth.signOut();
-  // o próximo login reidrata a partir da nuvem; não deixa dados desta conta no aparelho
-  for (const k of SYNC_KEYS) localStorage.removeItem(k);
-  location.replace(LOGIN_URL);
-}
 function userEmail(){ return CURRENT_USER ? CURRENT_USER.email : ''; }
