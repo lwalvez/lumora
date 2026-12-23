@@ -1012,7 +1012,8 @@ const GROQ_KEY='lumora_groq_key',GROQ_MODEL='lumora_groq_model',AI_BASE='lumora_
 function groqKey(){return localStorage.getItem(GROQ_KEY)||'';}
 function groqModel(){return localStorage.getItem(GROQ_MODEL)||'llama-3.3-70b-versatile';}
 // Cada <option> carrega seu data-base, entao provedor e modelo nunca dessincronizam.
-function aiBase(){return localStorage.getItem(AI_BASE)||'/api';}
+// Sem escolha salva: usa o proxy, mas nao tira de quem ja tem chave propria funcionando.
+function aiBase(){return localStorage.getItem(AI_BASE)||(groqKey()?'https://api.groq.com/openai/v1':'/api');}
 // Proxy do proprio site: a credencial fica no servidor, o navegador nao manda chave.
 function aiProxy(){return aiBase()==='/api';}
 function aiReady(){return aiProxy()||!!groqKey();}
